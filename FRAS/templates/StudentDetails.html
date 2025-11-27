@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Details</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .student-header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 15px;
+        }
+        .student-header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+        .student-header p {
+            font-size: 1.1rem;
+            color: #6c757d;
+        }
+        .card {
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        .card-header {
+            background-color: #007bff;
+            color: white;
+            font-size: 1.2rem;
+            border-bottom: 1px solid #0056b3;
+        }
+        .btn-print {
+            margin-top: 20px;
+        }
+        .filters {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+        }
+        .button-back {
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            background-color: #007bff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        .button-back:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Filters for selecting student and time range -->
+        <div class="filters">
+            <label for="student-select">Select Student:</label>
+            <select id="student-select" class="form-control mb-3">
+                <!-- Options will be dynamically populated here -->
+            </select>
+
+            <label for="time-range">Select Time Range:</label>
+            <select id="time-range" class="form-control mb-3">
+                <option value="30">Last 30 Days</option>
+                <option value="180">Last 6 Months</option>
+                <option value="365">Last Year</option>
+            </select>
+            <form id="print-form" action="/print_pdf" method="post">
+                <input type="hidden" name="student_id" id="hidden-student-id">
+                <button type="submit" class="btn btn-primary btn-print">Download PDF</button>
+            </form>
+        </div>
+
+        <!-- Student Header -->
+        <div class="student-header">
+            <h1 id="student-name"></h1>
+            <p>USN: <span id="student-usn"></span></p>
+        </div>
+
+        <!-- Test Scores Card -->
+        <div class="card">
+            <div class="card-header">Test Scores</div>
+            <div class="card-body">
+                <form id="marks-form">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>IA1</th>
+                                <th>IA2</th>
+                                <th>IA3</th>
+                                <th>Average (Out of 30)</th>
+                                <th>Assessment Marks (Out of 20)</th>
+                                <th>Total Marks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="number" id="ia1" class="form-control" required></td>
+                                <td><input type="number" id="ia2" class="form-control" required></td>
+                                <td><input type="number" id="ia3" class="form-control" required></td>
+                                <td id="average"></td>
+                                <td><input type="number" id="assessment" class="form-control" required></td>
+                                <td id="total_marks"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button type="button" class="btn btn-primary" onclick="updateMarks()">Update Marks</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Attendance Card -->
+        <div class="card">
+            <div class="card-header">Attendance Details</div>
+            <div class="card-body">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-details">
+                        <!-- Attendance records will be dynamically populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Function to load student options dynamically
+        function loadStudentOptions() {
+            fetch('/students')
+                .then(response => response.json())
+                .then(data => {
+                    const select = document.getElementById('student-select');
+                    data.forEach(student => {
+                        const option = document.createElement('option');
+                        option.value = student.id;
+                        option.textContent = student.name;
+                        select.appendChild(option);
+                    });
+                })
+                .catch(error => console.error('Error fetching student data:', error));
+        }
+
+        // Function to handle student selection and data population
+        document.getElementById('student-select').addEventListener('change', function() {
+            const studentId = this.value;
+            fetch('/students')
+                .then(response => response.json())
+                .then(data => {
+                    const student = data.find(s => s.id == studentId);
+
+                    if (student) {
+                        document.getElementById('student-name').textContent = student.name;
+                        document.getElementById('student-usn').textContent = student.usn;
+                        document.getElementById('hidden-student-id').value = student.id; // Set hidden input value
+
+                        // Dummy data for testing - replace with actual data fetching
+                        document.getElementById('attendance-details').innerHTML = `
+                            <tr>
+                                <td>2024-07-01</td>
+                                <td>Present</td>
+                                <td>None</td>
+                            </tr>
+                            <tr>
+                                <td>2024-07-02</td>
+                                <td>Absent</td>
+                                <td>Illness</td>
+                            </tr>
+                        `;
+                        document.getElementById('ia1').value = student.ia1 || 0;
+                        document.getElementById('ia2').value = student.ia2 || 0;
+                        document.getElementById('ia3').value = student.ia3 || 0;
+                        document.getElementById('assessment').value = student.assessment || 0;
+                        updateMarks(); // Calculate and display marks
+                    }
+                })
+                .catch(error => console.error('Error fetching student data:', error));
+        });
+
+        // Function to calculate and update average and total marks
+        function updateMarks() {
+            const ia1 = parseFloat(document.getElementById('ia1').value) || 0;
+            const ia2 = parseFloat(document.getElementById('ia2').value) || 0;
+            const ia3 = parseFloat(document.getElementById('ia3').value) || 0;
+            const assessment = parseFloat(document.getElementById('assessment').value) || 0;
+
+            const averageOutOf40 = (ia1 + ia2 + ia3) / 3;
+            const averageOutOf30 = (averageOutOf40 / 40) * 30;
+            const totalMarks = averageOutOf30 + assessment;
+
+            document.getElementById('average').textContent = averageOutOf30.toFixed(2);
+            document.getElementById('total_marks').textContent = totalMarks.toFixed(2);
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            loadStudentOptions();
+        };
+    </script>
+
+    <!-- Back to Dashboard Button -->
+    <div class="back-to-dashboard">
+        <a href="dashboard" class="button-back">Back to Dashboard</a>
+    </div>
+</body>
+</html>
